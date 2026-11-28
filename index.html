@@ -452,7 +452,7 @@ input:focus-visible,.opt:focus-within,.plan:focus-within{
 /* ============================================================
    APPS SCRIPT WEB APP URL (must end in /exec)
    ============================================================ */
-const ENDPOINT = "https://script.google.com/a/macros/getvisitapp.com/s/AKfycbzzGUz2elUdm1pPSn-HsVZIWVJlPyvikjcYlGNXlq_YgaVl40SyIpbMQooG9R0EoxBW/exec";
+const ENDPOINT = "PASTE_NEW_WEB_APP_URL_HERE";   /* from Deploy > New deployment, ends in /exec */
 
 const params  = new URLSearchParams(location.search);
 /* one form for every cohort: add ?cohort=Diabetes (or Hypertension, etc.) to the link you send */
@@ -506,6 +506,12 @@ form.addEventListener('submit', async (e) => {
     source    : params.get('src') || 'wa_monthend_offer',
     campaign  : params.get('utm') || 'monthend_30nov_2026'
   };
+
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(ENDPOINT)) {
+    document.getElementById('saveErr').textContent = 'Form not connected yet - paste the Apps Script /exec URL into ENDPOINT.';
+    document.getElementById('saveErr').style.display = 'block';
+    return;
+  }
 
   btn.disabled = true;
   btnText.textContent = 'Saving…';
