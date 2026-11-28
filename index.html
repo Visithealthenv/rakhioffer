@@ -452,7 +452,7 @@ input:focus-visible,.opt:focus-within,.plan:focus-within{
 /* ============================================================
    APPS SCRIPT WEB APP URL (must end in /exec)
    ============================================================ */
-const ENDPOINT = "PASTE_NEW_WEB_APP_URL_HERE";   /* from Deploy > New deployment, ends in /exec */
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbx9fiODjOwNmqZjQujNwK1nCwxCzcy_AF4qR-igB4e_Ib6c7q2TPjIQr892cIu6prtp/exec";   /* from Deploy > New deployment, ends in /exec */
 
 const params  = new URLSearchParams(location.search);
 /* one form for every cohort: add ?cohort=Diabetes (or Hypertension, etc.) to the link you send */
@@ -507,7 +507,7 @@ form.addEventListener('submit', async (e) => {
     campaign  : params.get('utm') || 'monthend_30nov_2026'
   };
 
-  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(ENDPOINT)) {
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(ENDPOINT.trim())) {
     document.getElementById('saveErr').textContent = 'Form not connected yet - paste the Apps Script /exec URL into ENDPOINT.';
     document.getElementById('saveErr').style.display = 'block';
     return;
@@ -519,7 +519,7 @@ form.addEventListener('submit', async (e) => {
 
   try {
     /* text/plain keeps this a "simple" request - no CORS preflight, which Apps Script cannot answer */
-    const res  = await fetch(ENDPOINT, {
+    const res  = await fetch(ENDPOINT.trim(), {
       method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)
     });
     const data = await res.json();
@@ -528,7 +528,7 @@ form.addEventListener('submit', async (e) => {
   } catch (err) {
     console.error(err);
     try {
-      await fetch(ENDPOINT, {
+      await fetch(ENDPOINT.trim(), {
         method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)
       });
       showDone(payload);
