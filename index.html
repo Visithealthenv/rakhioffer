@@ -437,9 +437,12 @@ input:focus-visible,.opt:focus-within,.plan:focus-within{outline:none;border-col
 
 <script>
 /* ============================================================
-   APPS SCRIPT WEB APP URL (must end in /exec) - unchanged
+   APPS SCRIPT WEB APP URL  --  MUST be the deployment attached to
+   the "Diabetes campaign form" sheet, and must end in /exec.
+   Apps Script editor > Deploy > Manage deployments > copy Web app URL.
+   Using another script's URL sends leads into that script's sheet.
    ============================================================ */
-const ENDPOINT = "https://script.google.com/macros/s/AKfycbx9fiODjOwNmqZjQujNwK1nCwxCzcy_AF4qR-igB4e_Ib6c7q2TPjIQr892cIu6prtp/exec";
+const ENDPOINT = "PASTE_YOUR_EXEC_URL_HERE";
 
 /* Offer deadline - change this one line when the offer window moves */
 const OFFER_DATE = "10 December 2026";
@@ -447,6 +450,8 @@ const OFFER_DATE = "10 December 2026";
 const params  = new URLSearchParams(location.search);
 /* one form for every cohort: ?cohort=Hypertension etc. Defaults to Diabetes. */
 const COHORT  = params.get('cohort') || 'Diabetes';
+
+console.log('[lead] posting to:', ENDPOINT);
 
 const form    = document.getElementById('leadForm');
 const btn     = document.getElementById('btn');
@@ -469,6 +474,15 @@ form.addEventListener('change', e => {
   if (e.target.name === 'callTime') clearErr('f_time');
   if (e.target.name === 'goals')    clearErr('f_goals');
 });
+
+/* add ?debug=1 to the URL to see the real reason a save failed */
+const DEBUG = params.get('debug') === '1';
+
+function showSaveError(msg){
+  const el = document.getElementById('saveErr');
+  if (msg) el.textContent = msg;
+  el.style.display = 'block';
+}
 
 function clearErr(id){ document.getElementById(id).classList.remove('err'); }
 function setErr(id){ document.getElementById(id).classList.add('err'); }
@@ -504,8 +518,11 @@ form.addEventListener('submit', async (e) => {
   };
 
   if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(ENDPOINT.trim())) {
-    document.getElementById('saveErr').textContent = 'Form not connected yet - paste the Apps Script /exec URL into ENDPOINT.';
-    document.getElementById('saveErr').style.display = 'block';
+    showSaveError('Form not connected yet - paste the /exec URL of the diabetes Apps Script into ENDPOINT.');
+    return;
+  }
+  if (ENDPOINT.indexOf('AKfycbx9fiODjOwNm') !== -1) {
+    showSaveError('This is the old month-end deployment - leads would go to the wrong sheet. Paste the diabetes /exec URL.');
     return;
   }
 
@@ -519,19 +536,25 @@ form.addEventListener('submit', async (e) => {
       method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)
     });
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'save failed');
+    if (!data.ok) {                       /* script replied, and it said no */
+      btn.disabled = false;
+      btnText.textContent = 'Try again';
+      showSaveError(DEBUG ? ('Script rejected it: ' + (data.error || '?')) : null);
+      return;
+    }
     showDone(payload);
   } catch (err) {
-    console.error(err);
+    console.error('[lead] primary post failed:', err);
     try {
       await fetch(ENDPOINT.trim(), {
         method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)
       });
       showDone(payload);
     } catch (e2) {
+      console.error('[lead] fallback post failed:', e2);
       btn.disabled = false;
       btnText.textContent = 'Try again';
-      document.getElementById('saveErr').style.display = 'block';
+      showSaveError(DEBUG ? ('Network error: ' + e2) : null);
     }
   }
 });
